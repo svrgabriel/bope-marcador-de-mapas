@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000"><rect width="1600" height="1000" fill="#e9edf0"/>
+<g fill="#d8dce2"><rect x="80" y="70" width="460" height="280"/><rect x="1060" y="70" width="460" height="280"/><rect x="80" y="650" width="460" height="280"/><rect x="1060" y="650" width="460" height="280"/></g>
+<g stroke="#fff" stroke-width="80"><path d="M0 500H1600M800 0V1000"/></g>
+<circle cx="800" cy="500" r="190" fill="#fff"/>
+<g stroke="#f4c542" stroke-width="4" stroke-dasharray="26 22" fill="none"><path d="M0 500H610M990 500H1600M800 0V310M800 690V1000"/><circle cx="800" cy="500" r="150"/></g>
+<circle cx="800" cy="500" r="105" fill="#cfe6c5"/>
+<g font-family="sans-serif" font-size="22" fill="#6b7686"><text x="30" y="445">Av. Brasil</text><text x="850" y="60">Rua do Sol</text></g></svg>

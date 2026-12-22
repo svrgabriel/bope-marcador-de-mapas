@@ -1,0 +1,192 @@
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), mapImg = $('map');
+
+const maps = ['centro', 'avenida', 'rotatoria'].map((n) => ({ src: `assets/maps/${n}.svg`, name: n }));
+const icons = ['pino-vermelho', 'pino-azul', 'pino-verde', 'carro', 'cone', 'alerta', 'pare', 'seta', 'pessoa', 'casa', 'bandeira', 'estrela']
+  .map((n) => `assets/icons/${n}.svg`);
+
+let currentMap = null;
+let selected = null;
+let nextId = 1;
+const markersByMap = new Map();
+const markers = () => markersByMap.get(currentMap) || [];
+
+function renderMaps() {
+  $('maps').replaceChildren(...maps.map((m) => {
+    const b = document.createElement('button');
+    b.title = m.name;
+    b.className = m === currentMap ? 'active' : '';
+    b.innerHTML = `<img src="${m.src}" alt="${m.name}">`;
+    b.onclick = () => selectMap(m);
+    return b;
+  }));
+}
+
+function selectMap(m) {
+  currentMap = m;
+  if (!markersByMap.has(m)) markersByMap.set(m, []);
+  selected = null;
+  mapImg.src = m.src;
+  renderMaps();
+  renderMarkers();
+}
+
+function renderIcons() {
+  $('icons').replaceChildren(...icons.map((src) => {
+    const b = document.createElement('button');
+    b.innerHTML = `<img src="${src}" alt="">`;
+    b.addEventListener('pointerdown', (e) => startPaletteDrag(e, src));
+    return b;
+  }));
+}
+
+function startPaletteDrag(e, src) {
+  e.preventDefault();
+  const x0 = e.clientX, y0 = e.clientY;
+  let ghost = null;
+  const move = (ev) => {
+    if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 5) {
+      ghost = document.createElement('img');
+      ghost.src = src;
+      ghost.className = 'ghost';
+      document.body.append(ghost);
+    }
+    if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; }
+  };
+  const up = (ev) => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    if (!ghost) return addMarker(src, 0.5, 0.5);
+    ghost.remove();
+    const r = stage.getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+    if (x >= 0 && x <= 1 && y >= 0 && y <= 1) addMarker(src, x, y);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+
+function addMarker(src, x, y, size = 5, rot = 0) {
+  const m = { id: nextId++, src, x, y, size, rot };
+  markers().push(m);
+  selected = m;
+  renderMarkers();
+}
+
+function applyStyle(el, m) {
+  el.style.left = m.x * 100 + '%';
+  el.style.top = m.y * 100 + '%';
+  el.style.width = m.size + '%';
+  el.style.transform = `translate(-50%, -50%) rotate(${m.rot}deg)`;
+  el.classList.toggle('selected', m === selected);
+}
+
+function renderMarkers() {
+  stage.querySelectorAll('.marker').forEach((n) => n.remove());
+  for (const m of markers()) {
+    const el = document.createElement('img');
+    el.src = m.src;
+    el.className = 'marker';
+    el.draggable = false;
+    applyStyle(el, m);
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      selected = m;
+      stage.querySelectorAll('.marker').forEach((n) => n.classList.toggle('selected', n === el));
+      updatePanel();
+      el.setPointerCapture(e.pointerId);
+      const r = stage.getBoundingClientRect();
+      const dx = e.clientX - (r.left + m.x * r.width), dy = e.clientY - (r.top + m.y * r.height);
+      const move = (ev) => {
+        m.x = Math.min(1, Math.max(0, (ev.clientX - dx - r.left) / r.width));
+        m.y = Math.min(1, Math.max(0, (ev.clientY - dy - r.top) / r.height));
+        applyStyle(el, m);
+      };
+      const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+    });
+    m.el = el;
+    stage.append(el);
+  }
+  updatePanel();
+}
+
+function updatePanel() {
+  $('selPanel').hidden = !selected;
+  if (selected) { $('size').value = selected.size; $('rot').value = selected.rot; }
+}
+
+function removeSelected() {
+  if (!selected) return;
+  const list = markers();
+  list.splice(list.indexOf(selected), 1);
+  selected = null;
+  renderMarkers();
+}
+
+$('size').oninput = (e) => { selected.size = +e.target.value; applyStyle(selected.el, selected); };
+$('rot').oninput = (e) => { selected.rot = +e.target.value; applyStyle(selected.el, selected); };
+$('del').onclick = removeSelected;
+$('dup').onclick = () => {
+  const s = selected;
+  addMarker(s.src, Math.min(1, s.x + 0.03), Math.min(1, s.y + 0.03), s.size, s.rot);
+};
+$('clear').onclick = () => { markers().length = 0; selected = null; renderMarkers(); };
+stage.addEventListener('pointerdown', () => { selected = null; renderMarkers(); });
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected && e.target.tagName !== 'INPUT') removeSelected();
+});
+
+function readFiles(input, cb) {
+  input.onchange = () => {
+    for (const f of input.files) {
+      const fr = new FileReader();
+      fr.onload = () => cb(fr.result, f.name);
+      fr.readAsDataURL(f);
+    }
+    input.value = '';
+  };
+}
+readFiles($('mapUpload'), (src, name) => { const m = { src, name }; maps.push(m); selectMap(m); });
+readFiles($('iconUpload'), (src) => { icons.push(src); renderIcons(); });
+
+const loadImage = (src) => new Promise((res, rej) => {
+  const i = new Image();
+  i.onload = () => res(i);
+  i.onerror = rej;
+  i.src = src;
+});
+
+$('download').onclick = async () => {
+  const fmt = $('format').value;
+  const base = await loadImage(currentMap.src);
+  const W = base.naturalWidth || 1600, H = base.naturalHeight || 1000;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(base, 0, 0, W, H);
+  for (const m of markers()) {
+    const img = await loadImage(m.src);
+    const w = (m.size / 100) * W;
+    const h = w * (img.naturalHeight / img.naturalWidth || 1);
+    ctx.save();
+    ctx.translate(m.x * W, m.y * H);
+    ctx.rotate((m.rot * Math.PI) / 180);
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+  c.toBlob((blob) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `mapa-${currentMap.name.replace(/\.[^.]+$/, '')}.${fmt === 'jpeg' ? 'jpg' : fmt}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, 'image/' + fmt, 0.92);
+};
+
+renderIcons();
+selectMap(maps[0]);
