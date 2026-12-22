@@ -17,7 +17,7 @@
         <option value="webp">.webp</option>
       </select>
     </label>
-    <button id="download" class="primary">Baixar imagem</button>
+    <button id="download" class="primary" disabled>Baixar imagem</button>
   </div>
 </header>
 <main>
@@ -29,7 +29,7 @@
     </section>
     <section>
       <h2>Ícones</h2>
-      <p class="hint">Clique ou arraste para o mapa.</p>
+      <p class="hint">Envie seus ícones e clique ou arraste para o mapa.</p>
       <div id="icons" class="grid icons"></div>
       <label class="upload">+ Enviar ícone<input id="iconUpload" type="file" accept="image/*" multiple hidden></label>
     </section>
@@ -47,7 +47,8 @@
     </section>
   </aside>
   <div id="workspace">
-    <div id="stage"><img id="map" alt="Mapa" draggable="false"></div>
+    <label id="empty" for="mapUpload">Envie um mapa (png, jpg, jpeg) para começar</label>
+    <div id="stage" hidden><img id="map" alt="Mapa" draggable="false"></div>
   </div>
 </main>
 <script src="app.js"></script>

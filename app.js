@@ -1,9 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'), mapImg = $('map');
 
-const maps = ['centro', 'avenida', 'rotatoria'].map((n) => ({ src: `assets/maps/${n}.svg`, name: n }));
-const icons = ['pino-vermelho', 'pino-azul', 'pino-verde', 'carro', 'cone', 'alerta', 'pare', 'seta', 'pessoa', 'casa', 'bandeira', 'estrela']
-  .map((n) => `assets/icons/${n}.svg`);
+const maps = [];
+const icons = [];
 
 let currentMap = null;
 let selected = null;
@@ -27,6 +26,9 @@ function selectMap(m) {
   if (!markersByMap.has(m)) markersByMap.set(m, []);
   selected = null;
   mapImg.src = m.src;
+  stage.hidden = false;
+  $('empty').hidden = true;
+  $('download').disabled = false;
   renderMaps();
   renderMarkers();
 }
@@ -58,6 +60,7 @@ function startPaletteDrag(e, src) {
     window.removeEventListener('pointerup', up);
     if (!ghost) return addMarker(src, 0.5, 0.5);
     ghost.remove();
+    if (!currentMap) return;
     const r = stage.getBoundingClientRect();
     const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
     if (x >= 0 && x <= 1 && y >= 0 && y <= 1) addMarker(src, x, y);
@@ -67,6 +70,7 @@ function startPaletteDrag(e, src) {
 }
 
 function addMarker(src, x, y, size = 5, rot = 0) {
+  if (!currentMap) return alert('Envie um mapa primeiro.');
   const m = { id: nextId++, src, x, y, size, rot };
   markers().push(m);
   selected = m;
@@ -190,5 +194,3 @@ $('download').onclick = async () => {
   }, 'image/' + fmt, 0.92);
 };
 
-renderIcons();
-selectMap(maps[0]);

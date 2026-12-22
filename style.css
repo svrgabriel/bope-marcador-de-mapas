@@ -44,3 +44,7 @@ select { padding: 6px 8px; border: 1px solid #c7cfdb; border-radius: 8px; backgr
   #map { max-width: calc(100vw - 32px); max-height: 46vh; }
 }
 .upload.strong { border-style: solid; border-color: #2563eb; color: #2563eb; font-weight: 600; margin-bottom: 8px; }
+#empty { padding: 60px 40px; border: 2px dashed #b9c3d2; border-radius: 12px; color: #5b6676; cursor: pointer; text-align: center; }
+#empty:hover { border-color: #2563eb; color: #2563eb; }
+[hidden] { display: none !important; }
+button:disabled { opacity: .5; cursor: not-allowed; }
