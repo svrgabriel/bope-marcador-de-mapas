@@ -149,7 +149,9 @@ function readFiles(input, cb) {
     input.value = '';
   };
 }
-readFiles($('mapUpload'), (src, name) => { const m = { src, name }; maps.push(m); selectMap(m); });
+readFiles($('mapUpload'), (src, name) => {
+  if (!/^data:image\/(png|jpeg)/.test(src)) return alert('Envie o mapa em png, jpg ou jpeg.');
+  const m = { src, name }; maps.push(m); selectMap(m); });
 readFiles($('iconUpload'), (src) => { icons.push(src); renderIcons(); });
 
 const loadImage = (src) => new Promise((res, rej) => {
