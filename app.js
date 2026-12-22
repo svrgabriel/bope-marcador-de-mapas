@@ -4,7 +4,7 @@ const stage = $('stage'), mapImg = $('map');
 const maps = [];
 const icons = [
   ['lombada', 'Lombada'], ['caveirao-bope', 'Caveirão do BOPE'], ['helicoptero', 'Helicóptero'],
-  ['moto-rocam', 'Moto ROCAM'], ['vw-jetta', 'VW Jetta'],
+  ['moto-rocam', 'Moto ROCAM'], ['vw-jetta', 'VW Jetta'], ['soldado-bope', 'Soldado do BOPE'],
 ].map(([f, name]) => ({ src: `assets/icons/${f}.png`, name }));
 
 let currentMap = null;
@@ -78,7 +78,7 @@ function startPaletteDrag(e, src) {
   window.addEventListener('pointerup', up);
 }
 
-function addMarker(src, x, y, size = 5, rot = 0) {
+function addMarker(src, x, y, size = 8, rot = 0) {
   if (!currentMap) return alert('Envie um mapa primeiro.');
   const m = { id: nextId++, src, x, y, size, rot };
   markers().push(m);
