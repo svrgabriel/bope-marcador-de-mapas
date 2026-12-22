@@ -2,7 +2,10 @@ const $ = (id) => document.getElementById(id);
 const stage = $('stage'), mapImg = $('map');
 
 const maps = [];
-const icons = [];
+const icons = [
+  ['lombada', 'Lombada'], ['caveirao-bope', 'Caveirão do BOPE'], ['helicoptero', 'Helicóptero'],
+  ['moto-rocam', 'Moto ROCAM'], ['vw-jetta', 'VW Jetta'],
+].map(([f, name]) => ({ src: `assets/icons/${f}.png`, name }));
 
 let currentMap = null;
 let selected = null;
@@ -34,9 +37,15 @@ function selectMap(m) {
 }
 
 function renderIcons() {
-  $('icons').replaceChildren(...icons.map((src) => {
+  $('icons').replaceChildren(...icons.map(({ src, name }) => {
     const b = document.createElement('button');
-    b.innerHTML = `<img src="${src}" alt="">`;
+    b.title = name;
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = name;
+    const label = document.createElement('span');
+    label.textContent = name;
+    b.append(img, label);
     b.addEventListener('pointerdown', (e) => startPaletteDrag(e, src));
     return b;
   }));
@@ -156,7 +165,7 @@ function readFiles(input, cb) {
 readFiles($('mapUpload'), (src, name) => {
   if (!/^data:image\/(png|jpeg)/.test(src)) return alert('Envie o mapa em png, jpg ou jpeg.');
   const m = { src, name }; maps.push(m); selectMap(m); });
-readFiles($('iconUpload'), (src) => { icons.push(src); renderIcons(); });
+readFiles($('iconUpload'), (src, name) => { icons.push({ src, name: name.replace(/\.[^.]+$/, '') }); renderIcons(); });
 
 const loadImage = (src) => new Promise((res, rej) => {
   const i = new Image();
@@ -194,3 +203,4 @@ $('download').onclick = async () => {
   }, 'image/' + fmt, 0.92);
 };
 
+renderIcons();
