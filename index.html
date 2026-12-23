@@ -52,7 +52,10 @@
   </aside>
   <div id="workspace">
     <label id="empty" for="mapUpload">Envie um mapa (png, jpg, jpeg) para começar</label>
-    <div id="stage" hidden><img id="map" alt="Mapa" draggable="false"></div>
+    <div id="board" hidden>
+      <div id="stage"><img id="map" alt="Mapa" draggable="false"></div>
+      <textarea id="caption" rows="2" placeholder="Digite aqui o texto que aparece abaixo do mapa"></textarea>
+    </div>
   </div>
 </main>
 <script src="app.js"></script>

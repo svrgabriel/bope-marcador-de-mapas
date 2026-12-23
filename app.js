@@ -29,7 +29,8 @@ function selectMap(m) {
   if (!markersByMap.has(m)) markersByMap.set(m, []);
   selected = null;
   mapImg.src = m.src;
-  stage.hidden = false;
+  $('board').hidden = false;
+  caption.value = m.text || '';
   $('empty').hidden = true;
   $('download').disabled = false;
   renderMaps();
@@ -149,7 +150,7 @@ $('dup').onclick = () => {
 $('clear').onclick = () => { markers().length = 0; selected = null; renderMarkers(); };
 stage.addEventListener('pointerdown', () => { selected = null; renderMarkers(); });
 window.addEventListener('keydown', (e) => {
-  if ((e.key === 'Delete' || e.key === 'Backspace') && selected && e.target.tagName !== 'INPUT') removeSelected();
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected && !/INPUT|TEXTAREA/.test(e.target.tagName)) removeSelected();
 });
 
 function readFiles(input, cb) {
@@ -167,6 +168,29 @@ readFiles($('mapUpload'), (src, name) => {
   const m = { src, name }; maps.push(m); selectMap(m); });
 readFiles($('iconUpload'), (src, name) => { icons.push({ src, name: name.replace(/\.[^.]+$/, '') }); renderIcons(); });
 
+const caption = $('caption');
+const FONT_K = 0.024;
+const fitCaption = () => {
+  caption.style.fontSize = stage.clientWidth * FONT_K + 'px';
+  caption.style.height = 'auto';
+  caption.style.height = caption.scrollHeight + 'px';
+};
+caption.addEventListener('input', () => { if (currentMap) currentMap.text = caption.value; fitCaption(); });
+new ResizeObserver(fitCaption).observe(stage);
+
+function wrapText(ctx, text, maxW) {
+  const lines = [];
+  for (const par of text.split('\n')) {
+    let line = '';
+    for (const word of par.split(' ')) {
+      const test = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(test).width > maxW) { lines.push(line); line = word; } else line = test;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
 const loadImage = (src) => new Promise((res, rej) => {
   const i = new Image();
   i.onload = () => res(i);
@@ -179,8 +203,13 @@ $('download').onclick = async () => {
   const base = await loadImage(currentMap.src);
   const W = base.naturalWidth || 1600, H = base.naturalHeight || 1000;
   const c = document.createElement('canvas');
-  c.width = W; c.height = H;
   const ctx = c.getContext('2d');
+  const text = caption.value.trim();
+  const fs = W * FONT_K, font = `600 ${fs}px Arial, Helvetica, sans-serif`;
+  ctx.font = font;
+  const lines = text ? wrapText(ctx, text, W - 1.6 * fs) : [];
+  const band = lines.length ? Math.ceil(lines.length * fs * 1.3 + fs) : 0;
+  c.width = W; c.height = H + band;
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, W, H);
   ctx.drawImage(base, 0, 0, W, H);
@@ -193,6 +222,14 @@ $('download').onclick = async () => {
     ctx.rotate((m.rot * Math.PI) / 180);
     ctx.drawImage(img, -w / 2, -h / 2, w, h);
     ctx.restore();
+  }
+  if (band) {
+    ctx.fillStyle = '#d92b2b';
+    ctx.fillRect(0, H, W, band);
+    ctx.fillStyle = '#000';
+    ctx.font = font;
+    ctx.textBaseline = 'middle';
+    lines.forEach((l, i) => ctx.fillText(l, 0.8 * fs, H + 0.5 * fs + (i + 0.5) * fs * 1.3));
   }
   c.toBlob((blob) => {
     const a = document.createElement('a');
